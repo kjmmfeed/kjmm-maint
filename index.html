@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KJMM Equipment & Maintenance</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f5d2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KJMM Maint">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root { --green:#2f5d2a; --green2:#3f7a38; --bg:#f4f1ea; --line:#d6d0c2; --red:#b3261e; --amber:#8a5a00; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:#222; font-size:17px; }
+  header { background:var(--green); color:#fff; padding:16px 16px 14px; text-align:center; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.4px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.9; }
+  main { max-width:720px; margin:0 auto; padding:12px 14px 96px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .card h2 { margin:0 0 10px; font-size:18px; color:var(--green); }
+  .banner { display:none; background:#fde8e6; border:1px solid #e9a5a0; color:#7a1a14; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-weight:600; }
+  .banner.show { display:block; }
+  .banner.ok { background:#e7f3e4; border-color:#a9cf9f; color:#21541c; }
+  .notice { background:#fff7df; border:1px solid #e6cf85; border-radius:10px; padding:10px 12px; font-size:15px; margin-bottom:12px; }
+  label, .lbl { display:block; font-weight:600; margin:14px 0 6px; }
+  label:first-child, .card > label:first-of-type, .lbl:first-child { margin-top:0; }
+  .opt { font-weight:400; color:#777; font-size:14px; }
+  input[type=text], input[type=search], input[type=tel], input[type=date], select, textarea {
+    width:100%; font:inherit; padding:12px; border:1px solid #b9b2a2; border-radius:8px; background:#fff; min-height:48px; }
+  textarea { min-height:96px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:3px solid #a9cf9f; border-color:var(--green2); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips input { position:absolute; opacity:0; pointer-events:none; }
+  .chips label { margin:0; flex:1 1 auto; min-width:72px; text-align:center; padding:12px 10px; border:1px solid #b9b2a2; border-radius:8px; background:#fff; cursor:pointer; font-weight:600; }
+  .chips input:checked + label { background:var(--green); color:#fff; border-color:var(--green); }
+  .chips input:focus-visible + label { outline:3px solid #a9cf9f; }
+  .err { color:var(--red); font-size:15px; font-weight:600; margin-top:6px; display:none; }
+  .err.show { display:block; }
+  button.primary { width:100%; font:inherit; font-weight:700; font-size:18px; padding:15px; border:0; border-radius:10px; background:var(--green); color:#fff; cursor:pointer; min-height:54px; }
+  button.primary:disabled { background:#9aa896; cursor:default; }
+  button.secondary { font:inherit; font-weight:600; padding:12px 16px; border:1px solid var(--green); color:var(--green); background:#fff; border-radius:10px; cursor:pointer; min-height:48px; width:100%; }
+  button.danger { font:inherit; font-weight:600; padding:12px 16px; border:1px solid var(--red); color:var(--red); background:#fff; border-radius:10px; cursor:pointer; min-height:48px; width:100%; }
+  button.home-btn { width:100%; font:inherit; font-weight:800; font-size:20px; padding:22px 16px; border:0; border-radius:14px; color:#fff; cursor:pointer; min-height:88px; margin-bottom:12px; line-height:1.25; text-align:center; }
+  button.home-btn small { display:block; font-weight:500; font-size:14px; opacity:.9; margin-top:4px; }
+  #btnLog { background:var(--green); }
+  #btnPart { background:#1e4a6d; }
+  .row2 { display:flex; flex-wrap:wrap; gap:8px; }
+  .row2 > * { flex:1 1 140px; }
+  .hidden { display:none !important; }
+  .hint { font-size:14px; color:#555; margin-top:6px; }
+  .list-item { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px; cursor:pointer; font:inherit; color:inherit; min-height:56px; }
+  .list-item:active { background:#f3f0e8; }
+  .list-item .t { font-weight:700; }
+  .list-item .s { font-size:14px; color:#555; margin-top:2px; }
+  .pill { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; background:#eee; color:#333; vertical-align:middle; }
+  .pill.warn { background:#fde8e6; color:#7a1a14; }
+  .pill.ok { background:#e7f3e4; color:#21541c; }
+  .pill.info { background:#e6eef6; color:#1e4a6d; }
+  .pill.amber { background:#fff7df; color:#8a5a00; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .filters > * { flex:1 1 140px; }
+  .pick-list { border:1px solid #b9b2a2; border-radius:8px; background:#fff; max-height:220px; overflow:auto; margin-top:6px; }
+  .pick-list button { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid #efe9dc; padding:12px; font:inherit; cursor:pointer; min-height:48px; }
+  .pick-list button:last-child { border-bottom:0; }
+  .pick-list button:active { background:#f3f0e8; }
+  .picked { font-weight:700; color:var(--green); margin-top:8px; }
+  .status-pills { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .status-pills button { font:inherit; font-weight:700; font-size:13px; padding:8px 10px; border-radius:999px; border:1px solid #b9b2a2; background:#fff; cursor:pointer; min-height:40px; }
+  .status-pills button.on { background:var(--green); color:#fff; border-color:var(--green); }
+  .photo-btn { display:block; }
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); display:flex; max-width:720px; margin:0 auto; z-index:20; }
+  nav.tabs button { flex:1; font:inherit; font-size:12px; font-weight:700; background:#fff; border:0; padding:10px 4px 12px; color:#555; min-height:64px; cursor:pointer; }
+  nav.tabs button.on { color:var(--green); }
+  .loading { text-align:center; color:#555; padding:30px 10px; }
+  .flag { background:#fff7df; border:1px solid #e6cf85; border-radius:8px; padding:8px 10px; font-size:14px; margin:8px 0; }
+  a { color:var(--green); }
+  .ok-icon { font-size:40px; color:var(--green2); text-align:center; }
+  footer.tiny { text-align:center; font-size:13px; color:#777; padding:8px 0 0; }
+  .thumb { max-width:100%; max-height:160px; border-radius:8px; margin-top:8px; display:block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KJMM Partnership</h1>
+  <p>Equipment &amp; Maintenance &middot; New Athens, IL</p>
+</header>
+<main>
+  <div id="banner" class="banner" role="alert"></div>
+  <div id="loading" class="loading">Loading equipment…</div>
+
+  <div id="app" class="hidden">
+    <section id="view-home">
+      <button type="button" class="home-btn" id="btnLog">Log Maintenance / Note
+        <small>What you did, or something that needs attention</small>
+      </button>
+      <button type="button" class="home-btn" id="btnPart">Need Part / Snap Receipt
+        <small>Request a part or photograph a packing slip</small>
+      </button>
+      <div id="alertStrip" class="notice hidden"></div>
+
+      <div id="form-log" class="card hidden">
+        <h2>Log Maintenance / Note</h2>
+        <label for="logEqSearch">Machine</label>
+        <input type="search" id="logEqSearch" placeholder="Search or pick a machine" autocomplete="off">
+        <div id="logEqList" class="pick-list hidden"></div>
+        <div id="logEqPicked" class="picked"></div>
+        <div class="err" id="err-log-eq">Please pick a machine.</div>
+
+        <div class="lbl">Type</div>
+        <div class="chips" id="logTypeChips">
+          <input type="radio" name="logType" id="lt-service" value="Service" checked><label for="lt-service">Service</label>
+          <input type="radio" name="logType" id="lt-repair" value="Repair"><label for="lt-repair">Repair</label>
+          <input type="radio" name="logType" id="lt-note" value="Note"><label for="lt-note">Note</label>
+          <input type="radio" name="logType" id="lt-issue" value="Issue"><label for="lt-issue">Issue</label>
+        </div>
+
+        <div class="lbl">Status</div>
+        <div class="chips">
+          <input type="radio" name="logStatus" id="ls-done" value="Done" checked><label for="ls-done">Done</label>
+          <input type="radio" name="logStatus" id="ls-need" value="Needs Attention"><label for="ls-need">Needs Attention</label>
+        </div>
+
+        <label for="logDesc">What was done / the note</label>
+        <textarea id="logDesc" maxlength="4000" placeholder="Oil change, grease, broken part, reminder…"></textarea>
+        <div class="err" id="err-log-desc">Please type what was done or the note.</div>
+
+        <label for="logHours">Hours / miles <span class="opt">(optional)</span></label>
+        <input type="text" id="logHours" maxlength="80" placeholder="e.g. 1,443 hours or 377,000 mi">
+
+        <label for="logWho">Your name <span class="opt">(optional)</span></label>
+        <input type="text" id="logWho" maxlength="80" autocomplete="name">
+
+        <div class="row2" style="margin-top:16px">
+          <button type="button" class="secondary" id="logCancel">Cancel</button>
+          <button type="button" class="primary" id="logSave">Save</button>
+        </div>
+      </div>
+
+      <div id="form-part" class="card hidden">
+        <h2>Need Part / Snap Receipt</h2>
+        <label for="partEqSearch">Machine or General Shop</label>
+        <input type="search" id="partEqSearch" placeholder="Search a machine, or pick General Shop" autocomplete="off">
+        <div id="partEqList" class="pick-list hidden"></div>
+        <div id="partEqPicked" class="picked"></div>
+
+        <label for="partName">Part needed</label>
+        <input type="text" id="partName" maxlength="200" placeholder="Filter, belt, bearing, part number…" list="partCatalog">
+        <datalist id="partCatalog"></datalist>
+
+        <label for="partNotes">Note <span class="opt">(optional)</span></label>
+        <textarea id="partNotes" maxlength="2000" placeholder="Size, quantity, where it goes, vendor hint…"></textarea>
+        <div class="err" id="err-part">Please type the part needed, a note, or snap a receipt.</div>
+
+        <label for="partPhoto">Snap a receipt or packing slip <span class="opt">(optional)</span></label>
+        <input class="photo-btn" type="file" id="partPhoto" accept="image/*" capture="environment">
+        <img id="partThumb" class="thumb hidden" alt="Receipt preview">
+
+        <label for="partWho">Your name <span class="opt">(optional)</span></label>
+        <input type="text" id="partWho" maxlength="80" autocomplete="name">
+
+        <div class="row2" style="margin-top:16px">
+          <button type="button" class="secondary" id="partCancel">Cancel</button>
+          <button type="button" class="primary" id="partSave">Save</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-equip" class="hidden">
+      <div class="filters">
+        <input type="search" id="eqFilter" placeholder="Search equipment">
+        <select id="eqLoc"><option value="all">All locations</option></select>
+      </div>
+      <label style="margin:0 0 10px;font-weight:600"><input type="checkbox" id="eqShowArchived"> Show archived equipment</label>
+      <button type="button" class="secondary" id="btnAddEq" style="margin-bottom:12px">+ Add Equipment</button>
+      <div id="form-add-eq" class="card hidden">
+        <h2>Add Equipment</h2>
+        <label for="newName">Name</label>
+        <input type="text" id="newName" maxlength="160">
+        <div class="err" id="err-new-name">Please enter a name.</div>
+        <label for="newLoc">Location</label>
+        <input type="text" id="newLoc" maxlength="80" placeholder="Home Farm, Feed Mill, Shop…">
+        <label for="newMake">Make</label>
+        <input type="text" id="newMake" maxlength="80">
+        <label for="newModel">Model</label>
+        <input type="text" id="newModel" maxlength="80">
+        <label for="newSerial">Serial / VIN</label>
+        <input type="text" id="newSerial" maxlength="80">
+        <label for="newNotes">Notes <span class="opt">(optional)</span></label>
+        <textarea id="newNotes" maxlength="4000"></textarea>
+        <div class="row2" style="margin-top:16px">
+          <button type="button" class="secondary" id="newEqCancel">Cancel</button>
+          <button type="button" class="primary" id="newEqSave">Save equipment</button>
+        </div>
+      </div>
+      <div id="eqList"></div>
+      <div id="eqDetail" class="hidden"></div>
+    </section>
+
+    <section id="view-orders" class="hidden">
+      <p class="hint" style="margin-top:0">Peter &amp; Nicki: update status, vendor, PO #, and invoice # here. Photos open from the receipt link.</p>
+      <div id="orderList"></div>
+    </section>
+
+    <section id="view-logs" class="hidden">
+      <div class="filters">
+        <input type="search" id="logFilter" placeholder="Search maintenance">
+        <select id="logStatusFilter">
+          <option value="all">All</option>
+          <option value="Needs Attention">Needs Attention</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <div id="logList"></div>
+    </section>
+  </div>
+  <footer class="tiny">KJMM Partnership &middot; New Athens, IL</footer>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button type="button" class="on" data-tab="home" id="tab-home">Home</button>
+  <button type="button" data-tab="equip" id="tab-equip">Equipment</button>
+  <button type="button" data-tab="orders" id="tab-orders">Parts &amp; Orders</button>
+  <button type="button" data-tab="logs" id="tab-logs">All Maintenance</button>
+</nav>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var data = { equipment: [], maintenance: [], orders: [], equipmentParts: [], catalog: [], locations: [] };
+  var tab = 'home';
+  var logEq = null;
+  var partEq = null;
+  var selectedEq = null;
+  var partPhoto = null;
+  var saving = false;
+
+  function show(id, on) { var el = $(id); if (el) el.classList.toggle('show', !!on); }
+  function banner(msg, ok) {
+    var el = $('banner');
+    el.textContent = msg || '';
+    el.className = 'banner' + (msg ? (ok ? ' show ok' : ' show') : '');
+    if (msg) window.scrollTo(0, 0);
+  }
+  function checked(name) {
+    var n = document.querySelector('input[name="' + name + '"]:checked');
+    return n ? n.value : '';
+  }
+  function rememberName(val) {
+    try { if (val) localStorage.setItem('kjmm_maint_name', val); } catch (e) {}
+  }
+  function rememberedName() {
+    try { return localStorage.getItem('kjmm_maint_name') || ''; } catch (e) { return ''; }
+  }
+  function dash(v) { return v ? String(v) : '—'; }
+  function makeModel(eq) {
+    var s = [eq.manufacturer, eq.model].filter(Boolean).join(' ');
+    return s || '';
+  }
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxZhJrF-nnvnfT4AClsd0MNiyOpIa1VNNsWZ9dQVudAFNjYSrxdAEYK-d8zK-wGL_a5/exec';
+
+  function apiPayload(fn, args) {
+    args = args || [];
+    if (fn === 'archiveEquipment' || fn === 'restoreEquipment' || fn === 'deleteEquipment') {
+      return { id: args[0] };
+    }
+    if (fn === 'updateEquipmentNotes') {
+      return { id: args[0], notes: args[1] };
+    }
+    return args[0] || {};
+  }
+
+  function apiFetch(action, payload) {
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, payload: payload || {} }),
+      redirect: 'follow'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Network error');
+      return res.json();
+    });
+  }
+
+  function loadAppData() {
+    return fetch(API_URL + '?action=getAppData', {
+      method: 'GET',
+      redirect: 'follow'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Network error');
+      return res.json();
+    });
+  }
+
+  function run(fn, args, onOk) {
+    apiFetch(fn, apiPayload(fn, args))
+      .then(function (res) {
+        if (res && res.data) applyData(res.data);
+        onOk(res);
+      })
+      .catch(function () {
+        saving = false;
+        banner('Could not save. Check your connection and try again.');
+      });
+  }
+
+  function applyData(d) {
+    data = d || data;
+    fillLocations();
+    fillCatalog();
+    fillAlertStrip();
+    if (tab === 'equip') renderEquip();
+    if (tab === 'orders') renderOrders();
+    if (tab === 'logs') renderLogs();
+  }
+
+  function fillLocations() {
+    var sel = $('eqLoc');
+    var cur = sel.value || 'all';
+    var preferred = ['Home Farm', 'Range Farm', 'New Back 40', 'Feed Mill', 'Shop', 'General', 'Other'];
+    var locs = (data.locations && data.locations.length) ? data.locations.slice() : preferred.slice(0, 6);
+    sel.innerHTML = '<option value="all">All locations</option>' +
+      locs.map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join('');
+    sel.value = cur;
+    if (sel.value !== cur) sel.value = 'all';
+  }
+  function fillCatalog() {
+    $('partCatalog').innerHTML = (data.catalog || []).map(function (p) {
+      var label = p.name + (p.partNumber ? ' (' + p.partNumber + ')' : '');
+      return '<option value="' + esc(p.name) + '">' + esc(label) + '</option>';
+    }).join('');
+  }
+  function fillAlertStrip() {
+    var n = (data.maintenance || []).filter(function (m) { return m.status === 'Needs Attention'; }).length;
+    var p = (data.orders || []).filter(function (o) { return o.status === 'Requested'; }).length;
+    var el = $('alertStrip');
+    if (!n && !p) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    var bits = [];
+    if (n) bits.push(n + ' need' + (n === 1 ? 's' : '') + ' attention');
+    if (p) bits.push(p + ' open part request' + (p === 1 ? '' : 's'));
+    el.innerHTML = '<strong>' + bits.join(' · ') + '</strong>. Open All Maintenance or Parts &amp; Orders to review.';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function activeEquipment() {
+    var showArch = $('eqShowArchived').checked;
+    return (data.equipment || []).filter(function (e) {
+      return showArch || e.status !== 'Archived';
+    });
+  }
+
+  function filterEquipment(q, locGroup, includeArchived) {
+    q = (q || '').trim().toLowerCase();
+    return (data.equipment || []).filter(function (e) {
+      if (!includeArchived && e.status === 'Archived') return false;
+      if (locGroup && locGroup !== 'all' && e.locationGroup !== locGroup) return false;
+      if (!q) return true;
+      return [e.name, e.location, e.manufacturer, e.model, e.serial, e.notes, e.year]
+        .join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function bindPicker(inputId, listId, pickedId, includeGeneral, onPick, getSelected) {
+    var input = $(inputId), list = $(listId), picked = $(pickedId);
+    function render() {
+      var q = input.value;
+      var rows = filterEquipment(q, 'all', false);
+      if (includeGeneral) {
+        rows = [{ id: 'GENERAL', name: 'General Shop', location: 'Shop / parts', manufacturer: '', model: '' }].concat(rows);
+        if (q && 'general shop'.indexOf(q.toLowerCase()) < 0 && 'general shop'.indexOf(q.trim().toLowerCase()) < 0) {
+          if (rows[0].name.toLowerCase().indexOf(q.toLowerCase()) < 0) rows = rows.slice(1);
+          else { /* keep */ }
+        }
+      }
+      if (!rows.length) { list.classList.add('hidden'); list.innerHTML = ''; return; }
+      list.innerHTML = rows.slice(0, 40).map(function (e) {
+        var sub = e.id === 'GENERAL' ? 'Use when it is not for one machine' : ([e.location, makeModel(e)].filter(Boolean).join(' · '));
+        return '<button type="button" data-id="' + esc(e.id) + '"><strong>' + esc(e.name) + '</strong><div class="s">' + esc(sub) + '</div></button>';
+      }).join('');
+      list.classList.remove('hidden');
+    }
+    input.addEventListener('focus', render);
+    input.addEventListener('input', render);
+    list.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      var eq = id === 'GENERAL'
+        ? { id: 'GENERAL', name: 'General Shop' }
+        : (data.equipment || []).filter(function (e) { return e.id === id; })[0];
+      if (!eq) return;
+      onPick(eq);
+      input.value = eq.name;
+      picked.textContent = 'Selected: ' + eq.name;
+      list.classList.add('hidden');
+    });
+    document.addEventListener('click', function (ev) {
+      if (!input.contains(ev.target) && !list.contains(ev.target)) list.classList.add('hidden');
+    });
+  }
+
+  function setTab(name) {
+    tab = name;
+    ['home', 'equip', 'orders', 'logs'].forEach(function (t) {
+      $('view-' + t).classList.toggle('hidden', t !== name);
+      $('tab-' + t).classList.toggle('on', t === name);
+    });
+    banner('');
+    if (name === 'equip') renderEquip();
+    if (name === 'orders') renderOrders();
+    if (name === 'logs') renderLogs();
+    window.scrollTo(0, 0);
+  }
+
+  $('btnLog').addEventListener('click', function () {
+    $('form-part').classList.add('hidden');
+    $('form-log').classList.toggle('hidden');
+    if (!$('form-log').classList.contains('hidden')) $('logEqSearch').focus();
+  });
+  $('btnPart').addEventListener('click', function () {
+    $('form-log').classList.add('hidden');
+    $('form-part').classList.toggle('hidden');
+    if (!$('form-part').classList.contains('hidden')) $('partEqSearch').focus();
+  });
+  $('logCancel').addEventListener('click', function () { $('form-log').classList.add('hidden'); });
+  $('partCancel').addEventListener('click', function () { $('form-part').classList.add('hidden'); });
+
+  document.querySelectorAll('nav.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+  });
+
+  $('logSave').addEventListener('click', function () {
+    show('err-log-eq', false); show('err-log-desc', false);
+    if (!logEq) { show('err-log-eq', true); return; }
+    var desc = $('logDesc').value.trim();
+    if (!desc) { show('err-log-desc', true); return; }
+    if (saving) return;
+    saving = true;
+    $('logSave').disabled = true; $('logSave').textContent = 'Saving…';
+    var who = $('logWho').value.trim();
+    rememberName(who);
+    run('logMaintenance', [{
+      equipmentId: logEq.id,
+      equipmentName: logEq.name,
+      type: checked('logType') || 'Note',
+      status: checked('logStatus') || 'Done',
+      description: desc,
+      hoursMiles: $('logHours').value.trim(),
+      loggedBy: who
+    }], function (res) {
+      saving = false;
+      $('logSave').disabled = false; $('logSave').textContent = 'Save';
+      if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+      $('logDesc').value = ''; $('logHours').value = '';
+      $('form-log').classList.add('hidden');
+      banner('Saved.', true);
+    });
+  });
+
+  $('partPhoto').addEventListener('change', function () {
+    partPhoto = null;
+    var f = $('partPhoto').files && $('partPhoto').files[0];
+    if (!f) { $('partThumb').classList.add('hidden'); return; }
+    resizeImage(f, function (photo) {
+      partPhoto = photo;
+      $('partThumb').src = 'data:' + photo.mimeType + ';base64,' + photo.data;
+      $('partThumb').classList.remove('hidden');
+    });
+  });
+
+  function resizeImage(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1600;
+        var w = img.width, h = img.height;
+        if (w > max || h > max) {
+          var scale = max / Math.max(w, h);
+          w = Math.round(w * scale); h = Math.round(h * scale);
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        cb({ mimeType: 'image/jpeg', fileName: (file.name || 'receipt').replace(/\.[^.]+$/, '') + '.jpg', data: dataUrl.split(',')[1] });
+      };
+      img.onerror = function () { banner('Could not read that photo. Try another picture.'); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  $('partSave').addEventListener('click', function () {
+    show('err-part', false);
+    var name = $('partName').value.trim();
+    var notes = $('partNotes').value.trim();
+    if (!name && !notes && !partPhoto) { show('err-part', true); return; }
+    if (saving) return;
+    saving = true;
+    $('partSave').disabled = true; $('partSave').textContent = 'Saving…';
+    var who = $('partWho').value.trim();
+    rememberName(who);
+    var payload = {
+      equipmentId: partEq ? partEq.id : 'GENERAL',
+      equipmentName: partEq ? partEq.name : 'General Shop',
+      partName: name,
+      notes: notes,
+      requestedBy: who,
+      status: 'Requested'
+    };
+    if (partPhoto) payload.photo = partPhoto;
+    run('submitPartOrReceipt', [payload], function (res) {
+      saving = false;
+      $('partSave').disabled = false; $('partSave').textContent = 'Save';
+      if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+      $('partName').value = ''; $('partNotes').value = '';
+      $('partPhoto').value = ''; partPhoto = null; $('partThumb').classList.add('hidden');
+      $('form-part').classList.add('hidden');
+      banner('Part request saved.', true);
+    });
+  });
+
+  bindPicker('logEqSearch', 'logEqList', 'logEqPicked', false, function (eq) { logEq = eq; }, function () { return logEq; });
+  bindPicker('partEqSearch', 'partEqList', 'partEqPicked', true, function (eq) { partEq = eq; }, function () { return partEq; });
+
+  $('eqFilter').addEventListener('input', renderEquip);
+  $('eqLoc').addEventListener('change', renderEquip);
+  $('eqShowArchived').addEventListener('change', renderEquip);
+  $('logFilter').addEventListener('input', renderLogs);
+  $('logStatusFilter').addEventListener('change', renderLogs);
+
+  $('btnAddEq').addEventListener('click', function () {
+    $('form-add-eq').classList.toggle('hidden');
+    $('eqDetail').classList.add('hidden');
+  });
+  $('newEqCancel').addEventListener('click', function () { $('form-add-eq').classList.add('hidden'); });
+  $('newEqSave').addEventListener('click', function () {
+    show('err-new-name', false);
+    var name = $('newName').value.trim();
+    if (!name) { show('err-new-name', true); return; }
+    if (saving) return;
+    saving = true;
+    $('newEqSave').disabled = true; $('newEqSave').textContent = 'Saving…';
+    run('addEquipment', [{
+      name: name,
+      location: $('newLoc').value.trim(),
+      manufacturer: $('newMake').value.trim(),
+      model: $('newModel').value.trim(),
+      serial: $('newSerial').value.trim(),
+      notes: $('newNotes').value.trim()
+    }], function (res) {
+      saving = false;
+      $('newEqSave').disabled = false; $('newEqSave').textContent = 'Save equipment';
+      if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+      ['newName','newLoc','newMake','newModel','newSerial','newNotes'].forEach(function (k) { $(k).value = ''; });
+      $('form-add-eq').classList.add('hidden');
+      banner('Equipment added.', true);
+      if (res.id) {
+        selectedEq = (data.equipment || []).filter(function (e) { return e.id === res.id; })[0] || null;
+      }
+      renderEquip();
+    });
+  });
+
+  function renderEquip() {
+    var rows = filterEquipment($('eqFilter').value, $('eqLoc').value, $('eqShowArchived').checked);
+    var box = $('eqList');
+    if (selectedEq) {
+      var fresh = (data.equipment || []).filter(function (e) { return e.id === selectedEq.id; })[0];
+      if (fresh) selectedEq = fresh;
+      else { selectedEq = null; $('eqDetail').classList.add('hidden'); }
+    }
+    if (!rows.length) {
+      box.innerHTML = '<p class="hint">No machines match that search.</p>';
+    } else {
+      box.innerHTML = rows.map(function (e) {
+        var sub = [e.location, makeModel(e), e.serial].filter(Boolean).join(' · ');
+        var pill = e.status === 'Archived' ? ' <span class="pill amber">Archived</span>' : '';
+        if (e.cleanupFlag) pill += ' <span class="pill amber">Cleanup</span>';
+        return '<button type="button" class="list-item" data-id="' + esc(e.id) + '"><div class="t">' +
+          esc(e.name) + pill + '</div><div class="s">' + esc(sub || 'No make/model on file') + '</div></button>';
+      }).join('');
+      box.querySelectorAll('button.list-item').forEach(function (b) {
+        b.addEventListener('click', function () {
+          selectedEq = (data.equipment || []).filter(function (e) { return e.id === b.getAttribute('data-id'); })[0];
+          renderDetail();
+          $('eqDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
+    if (selectedEq) renderDetail();
+  }
+
+  function eqParts(id) {
+    return (data.equipmentParts || []).filter(function (p) { return p.equipmentId === id; });
+  }
+  function eqLogs(id) {
+    return (data.maintenance || []).filter(function (m) { return m.equipmentId === id; });
+  }
+
+  function renderDetail() {
+    var e = selectedEq;
+    var box = $('eqDetail');
+    if (!e) { box.classList.add('hidden'); return; }
+    var parts = eqParts(e.id);
+    var logs = eqLogs(e.id);
+    var archived = e.status === 'Archived';
+    var html = '<div class="card"><h2>' + esc(e.name) + (archived ? ' <span class="pill amber">Archived</span>' : '') + '</h2>';
+    if (e.cleanupFlag) html += '<div class="flag">' + esc(e.cleanupFlag) + '</div>';
+    html += '<label>Make</label><input type="text" id="dMake" value="' + esc(e.manufacturer) + '">';
+    html += '<label>Model</label><input type="text" id="dModel" value="' + esc(e.model) + '">';
+    html += '<label>Serial / VIN</label><input type="text" id="dSerial" value="' + esc(e.serial) + '">';
+    html += '<label>Location</label><input type="text" id="dLoc" value="' + esc(e.location) + '">';
+    html += '<label>Notes</label><textarea id="dNotes" maxlength="4000">' + esc(e.notes) + '</textarea>';
+    html += '<button type="button" class="primary" id="dSaveNotes" style="margin-top:12px">Save details &amp; notes</button>';
+
+    html += '<h2 style="margin-top:22px">Linked Parts</h2>';
+    if (parts.length) {
+      html += parts.map(function (p) {
+        var meta = [p.partNumber ? '#' + p.partNumber : '', p.quantity != null && p.quantity !== '' ? 'qty ' + p.quantity : '', p.vendor].filter(Boolean).join(' · ');
+        return '<div class="list-item" style="cursor:default"><div class="t">' + esc(p.partName) + '</div><div class="s">' + esc(meta || 'Linked part') + '</div></div>';
+      }).join('');
+    } else {
+      html += '<p class="hint">No parts linked yet.</p>';
+    }
+    html += '<div class="card" style="margin-top:8px;background:#faf8f3"><div class="lbl" style="margin-top:0">+ Add Part</div>';
+    html += '<input type="text" id="dPartName" placeholder="Part name (filter, belt, oil…)" list="partCatalog">';
+    html += '<input type="text" id="dPartPn" placeholder="Part number (optional)" style="margin-top:8px">';
+    html += '<input type="text" id="dPartVendor" placeholder="Vendor (optional)" style="margin-top:8px">';
+    html += '<button type="button" class="secondary" id="dAddPart" style="margin-top:10px">Add part to this machine</button></div>';
+
+    html += '<h2 style="margin-top:22px">Maintenance History</h2>';
+    if (logs.length) {
+      html += logs.map(function (m) {
+        var pill = m.status === 'Needs Attention' ? '<span class="pill warn">Needs Attention</span>' : '<span class="pill ok">Done</span>';
+        return '<div class="list-item" style="cursor:default"><div class="t">' + esc(m.date) + ' · ' + esc(m.type) + ' ' + pill + '</div>' +
+          '<div class="s">' + esc(m.description || '') + (m.loggedBy ? ' — ' + esc(m.loggedBy) : '') +
+          (m.hoursMiles ? ' · ' + esc(m.hoursMiles) : '') + '</div></div>';
+      }).join('');
+    } else {
+      html += '<p class="hint">No maintenance logged on this machine yet.</p>';
+    }
+
+    html += '<div class="row2" style="margin-top:18px">';
+    if (archived) {
+      html += '<button type="button" class="primary" id="dRestore">Restore</button>';
+    } else {
+      html += '<button type="button" class="secondary" id="dArchive">Archive</button>';
+    }
+    html += '<button type="button" class="danger" id="dDelete">Delete</button></div>';
+    html += '<p class="hint">Archive hides it from the everyday list but keeps the history. Delete removes the machine for good (history stays in All Maintenance).</p>';
+    html += '</div>';
+    box.innerHTML = html;
+    box.classList.remove('hidden');
+
+    $('dSaveNotes').addEventListener('click', function () {
+      if (saving) return;
+      saving = true; $('dSaveNotes').disabled = true; $('dSaveNotes').textContent = 'Saving…';
+      run('updateEquipment', [{
+        id: e.id,
+        manufacturer: $('dMake').value.trim(),
+        model: $('dModel').value.trim(),
+        serial: $('dSerial').value.trim(),
+        location: $('dLoc').value.trim(),
+        notes: $('dNotes').value
+      }], function (res) {
+        saving = false; $('dSaveNotes').disabled = false; $('dSaveNotes').textContent = 'Save details & notes';
+        if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+        banner('Saved.', true);
+        renderEquip();
+      });
+    });
+    $('dAddPart').addEventListener('click', function () {
+      var name = $('dPartName').value.trim();
+      if (!name) { banner('Enter a part name.'); return; }
+      if (saving) return;
+      saving = true; $('dAddPart').disabled = true;
+      run('addEquipmentPart', [{
+        equipmentId: e.id,
+        partName: name,
+        partNumber: $('dPartPn').value.trim(),
+        vendor: $('dPartVendor').value.trim()
+      }], function (res) {
+        saving = false; $('dAddPart').disabled = false;
+        if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+        banner('Part linked.', true);
+        renderEquip();
+      });
+    });
+    if ($('dArchive')) $('dArchive').addEventListener('click', function () {
+      if (!confirm('Archive ' + e.name + '? It will drop off the everyday list, and you can restore it later.')) return;
+      if (saving) return; saving = true;
+      run('archiveEquipment', [e.id], function (res) {
+        saving = false;
+        if (!res || !res.ok) { banner((res && res.error) || 'Could not archive.'); return; }
+        banner('Archived. Turn on Show archived to see it again.', true);
+        renderEquip();
+      });
+    });
+    if ($('dRestore')) $('dRestore').addEventListener('click', function () {
+      if (saving) return; saving = true;
+      run('restoreEquipment', [e.id], function (res) {
+        saving = false;
+        if (!res || !res.ok) { banner((res && res.error) || 'Could not restore.'); return; }
+        banner('Restored to the active list.', true);
+        renderEquip();
+      });
+    });
+    $('dDelete').addEventListener('click', function () {
+      if (!confirm('Permanently delete ' + e.name + '? This cannot be undone. Maintenance history will stay in All Maintenance.')) return;
+      if (!confirm('Really delete ' + e.name + ' for good?')) return;
+      if (saving) return; saving = true;
+      run('deleteEquipment', [e.id], function (res) {
+        saving = false;
+        if (!res || !res.ok) { banner((res && res.error) || 'Could not delete.'); return; }
+        selectedEq = null;
+        banner('Deleted.', true);
+        renderEquip();
+      });
+    });
+  }
+
+  function renderOrders() {
+    var rows = (data.orders || []).slice();
+    var box = $('orderList');
+    if (!rows.length) {
+      box.innerHTML = '<p class="hint">No part requests or receipts yet. Use Need Part / Snap Receipt on the Home screen.</p>';
+      return;
+    }
+    box.innerHTML = rows.map(function (o) {
+      var pill = orderPill(o.status);
+      var receipt = o.receiptUrl ? '<div class="s"><a href="' + esc(o.receiptUrl) + '" target="_blank" rel="noopener">View receipt photo</a></div>' : '';
+      return '<div class="card" data-oid="' + esc(o.id) + '">' +
+        '<div class="t"><strong>' + esc(o.partName || 'Receipt / note') + '</strong> ' + pill + '</div>' +
+        '<div class="s">' + esc(o.date) + (o.equipmentName ? ' · ' + esc(o.equipmentName) : '') +
+        (o.requestedBy ? ' · ' + esc(o.requestedBy) : '') + '</div>' +
+        (o.notes ? '<div class="s" style="margin-top:6px">' + esc(o.notes) + '</div>' : '') +
+        receipt +
+        '<div class="status-pills" data-oid="' + esc(o.id) + '">' +
+          ['Requested','Ordered','Received','Paid'].map(function (s) {
+            return '<button type="button" data-st="' + s + '" class="' + (o.status === s ? 'on' : '') + '">' + s + '</button>';
+          }).join('') +
+        '</div>' +
+        '<label>Vendor</label><input type="text" class="o-vendor" value="' + esc(o.vendor) + '">' +
+        '<label>PO #</label><input type="text" class="o-po" value="' + esc(o.poNumber) + '">' +
+        '<label>Invoice #</label><input type="text" class="o-inv" value="' + esc(o.invoiceNumber) + '">' +
+        '<button type="button" class="secondary o-save" style="margin-top:10px">Save vendor / PO / invoice</button>' +
+        '</div>';
+    }).join('');
+    box.querySelectorAll('.status-pills button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.parentNode.getAttribute('data-oid');
+        updateOrder(id, { id: id, status: b.getAttribute('data-st') }, 'Status updated.');
+      });
+    });
+    box.querySelectorAll('.o-save').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('.card');
+        var id = card.getAttribute('data-oid');
+        updateOrder(id, {
+          id: id,
+          vendor: card.querySelector('.o-vendor').value.trim(),
+          poNumber: card.querySelector('.o-po').value.trim(),
+          invoiceNumber: card.querySelector('.o-inv').value.trim()
+        }, 'Saved.');
+      });
+    });
+  }
+
+  function orderPill(st) {
+    var cls = st === 'Requested' ? 'amber' : st === 'Paid' || st === 'Received' ? 'ok' : 'info';
+    return '<span class="pill ' + cls + '">' + esc(st || 'Requested') + '</span>';
+  }
+
+  function updateOrder(id, payload, okMsg) {
+    if (saving) return;
+    saving = true;
+    run('submitPartOrReceipt', [payload], function (res) {
+      saving = false;
+      if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+      banner(okMsg, true);
+      renderOrders();
+    });
+  }
+
+  function renderLogs() {
+    var q = ($('logFilter').value || '').trim().toLowerCase();
+    var st = $('logStatusFilter').value;
+    var rows = (data.maintenance || []).filter(function (m) {
+      if (st !== 'all' && m.status !== st) return false;
+      if (!q) return true;
+      return [m.equipmentName, m.type, m.description, m.loggedBy, m.date, m.hoursMiles]
+        .join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    var box = $('logList');
+    if (!rows.length) {
+      box.innerHTML = '<p class="hint">No maintenance entries match.</p>';
+      return;
+    }
+    box.innerHTML = rows.map(function (m) {
+      var pill = m.status === 'Needs Attention' ? '<span class="pill warn">Needs Attention</span>' : '<span class="pill ok">Done</span>';
+      return '<div class="list-item" style="cursor:default"><div class="t">' + esc(m.date) + ' · ' +
+        esc(m.equipmentName || 'No machine') + ' · ' + esc(m.type) + ' ' + pill + '</div>' +
+        '<div class="s">' + esc(m.description || '') + (m.loggedBy ? ' — ' + esc(m.loggedBy) : '') +
+        (m.hoursMiles ? ' · ' + esc(m.hoursMiles) : '') + '</div></div>';
+    }).join('');
+  }
+
+  // Start
+  $('logWho').value = rememberedName();
+  $('partWho').value = rememberedName();
+  loadAppData()
+    .then(function (res) {
+      $('loading').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      if (!res || !res.ok) { banner((res && res.error) || 'Could not load data.'); return; }
+      applyData(res);
+    })
+    .catch(function () {
+      $('loading').textContent = 'Could not load. Check your connection and refresh the page.';
+    });
+})();
+</script>
+</body>
+</html>
