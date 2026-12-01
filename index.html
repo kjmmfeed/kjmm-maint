@@ -48,6 +48,7 @@
   button.home-btn small { display:block; font-weight:500; font-size:14px; opacity:.9; margin-top:4px; }
   #btnLog { background:var(--green); }
   #btnPart { background:#1e4a6d; }
+  #btnReceipt { background:#7a4a1e; }
   .row2 { display:flex; flex-wrap:wrap; gap:8px; }
   .row2 > * { flex:1 1 140px; }
   .hidden { display:none !important; }
@@ -97,8 +98,11 @@
       <button type="button" class="home-btn" id="btnLog">Log Maintenance / Note
         <small>What you did, or something that needs attention</small>
       </button>
-      <button type="button" class="home-btn" id="btnPart">Need Part / Snap Receipt
-        <small>Request a part or photograph a packing slip</small>
+      <button type="button" class="home-btn" id="btnPart">Need Part
+        <small>Request a part for a machine or the shop</small>
+      </button>
+      <button type="button" class="home-btn" id="btnReceipt">Snap Receipt
+        <small>Photograph a receipt or packing slip</small>
       </button>
       <div id="alertStrip" class="notice hidden"></div>
 
@@ -141,7 +145,8 @@
       </div>
 
       <div id="form-part" class="card hidden">
-        <h2>Need Part / Snap Receipt</h2>
+        <h2>Need Part</h2>
+        <p class="hint" style="margin-top:0">Sends a request to Peter and Gabby. Use Snap Receipt when you have a packing slip photo.</p>
         <label for="partEqSearch">Machine or General Shop</label>
         <input type="search" id="partEqSearch" placeholder="Search a machine, or pick General Shop" autocomplete="off">
         <div id="partEqList" class="pick-list hidden"></div>
@@ -150,21 +155,53 @@
         <label for="partName">Part needed</label>
         <input type="text" id="partName" maxlength="200" placeholder="Filter, belt, bearing, part number…" list="partCatalog">
         <datalist id="partCatalog"></datalist>
+        <div class="err" id="err-part">Please type the part needed.</div>
 
-        <label for="partNotes">Note <span class="opt">(optional)</span></label>
+        <label for="partNotes">Notes <span class="opt">(optional)</span></label>
         <textarea id="partNotes" maxlength="2000" placeholder="Size, quantity, where it goes, vendor hint…"></textarea>
-        <div class="err" id="err-part">Please type the part needed, a note, or snap a receipt.</div>
 
-        <label for="partPhoto">Snap a receipt or packing slip <span class="opt">(optional)</span></label>
-        <input class="photo-btn" type="file" id="partPhoto" accept="image/*" capture="environment">
-        <img id="partThumb" class="thumb hidden" alt="Receipt preview">
-
-        <label for="partWho">Your name <span class="opt">(optional)</span></label>
+        <label for="partWho">Requested by <span class="opt">(optional)</span></label>
         <input type="text" id="partWho" maxlength="80" autocomplete="name">
 
         <div class="row2" style="margin-top:16px">
           <button type="button" class="secondary" id="partCancel">Cancel</button>
-          <button type="button" class="primary" id="partSave">Save</button>
+          <button type="button" class="primary" id="partSave">Send part request</button>
+        </div>
+      </div>
+
+      <div id="form-receipt" class="card hidden">
+        <h2>Snap Receipt</h2>
+        <p class="hint" style="margin-top:0">The photo is saved to the KJMM Maintenance Receipts folder. Nicki, Peter, and Gabby get an email with the picture attached.</p>
+        <label for="receiptPhoto">Receipt or packing slip photo</label>
+        <input class="photo-btn" type="file" id="receiptPhoto" accept="image/*" capture="environment">
+        <img id="receiptThumb" class="thumb hidden" alt="Receipt preview">
+        <div class="err" id="err-receipt">Please take or pick a photo of the receipt.</div>
+
+        <label for="receiptEqSearch">Machine or General Shop</label>
+        <input type="search" id="receiptEqSearch" placeholder="Search a machine, or pick General Shop" autocomplete="off">
+        <div id="receiptEqList" class="pick-list hidden"></div>
+        <div id="receiptEqPicked" class="picked"></div>
+
+        <label for="receiptLink">Link to an open part request <span class="opt">(optional)</span></label>
+        <select id="receiptLink">
+          <option value="">No — this is a standalone receipt</option>
+        </select>
+
+        <label for="receiptVendor">Vendor <span class="opt">(optional)</span></label>
+        <input type="text" id="receiptVendor" maxlength="120" placeholder="Fastenal, Napa, dealer…">
+
+        <label for="receiptFor">What it is for <span class="opt">(optional)</span></label>
+        <input type="text" id="receiptFor" maxlength="200" placeholder="Part name, invoice, or what was purchased">
+
+        <label for="receiptNotes">Notes <span class="opt">(optional)</span></label>
+        <textarea id="receiptNotes" maxlength="2000" placeholder="Anything Nicki or Peter should know…"></textarea>
+
+        <label for="receiptWho">Turned in by <span class="opt">(optional)</span></label>
+        <input type="text" id="receiptWho" maxlength="80" autocomplete="name">
+
+        <div class="row2" style="margin-top:16px">
+          <button type="button" class="secondary" id="receiptCancel">Cancel</button>
+          <button type="button" class="primary" id="receiptSave">Save receipt</button>
         </div>
       </div>
     </section>
@@ -201,7 +238,16 @@
     </section>
 
     <section id="view-orders" class="hidden">
-      <p class="hint" style="margin-top:0">Peter &amp; Nicki: update status, vendor, PO #, and invoice # here. Photos open from the receipt link.</p>
+      <p class="hint" style="margin-top:0">Peter &amp; Nicki: update status, vendor, PO #, and invoice # here. Receipt photos open from the link. Part requests and receipts live on the same list so a packing slip can be matched to an open request.</p>
+      <div class="filters">
+        <input type="search" id="orderFilter" placeholder="Search parts and receipts">
+        <select id="orderKindFilter">
+          <option value="all">All</option>
+          <option value="parts">Part Requests</option>
+          <option value="receipts">Receipts</option>
+          <option value="open">Open requests</option>
+        </select>
+      </div>
       <div id="orderList"></div>
     </section>
 
@@ -223,7 +269,7 @@
 <nav class="tabs" aria-label="Main">
   <button type="button" class="on" data-tab="home" id="tab-home">Home</button>
   <button type="button" data-tab="equip" id="tab-equip">Equipment</button>
-  <button type="button" data-tab="orders" id="tab-orders">Parts &amp; Orders</button>
+  <button type="button" data-tab="orders" id="tab-orders">Parts &amp; Receipts</button>
   <button type="button" data-tab="logs" id="tab-logs">All Maintenance</button>
 </nav>
 
@@ -234,8 +280,9 @@
   var tab = 'home';
   var logEq = null;
   var partEq = null;
+  var receiptEq = null;
   var selectedEq = null;
-  var partPhoto = null;
+  var receiptPhoto = null;
   var saving = false;
 
   function show(id, on) { var el = $(id); if (el) el.classList.toggle('show', !!on); }
@@ -419,18 +466,47 @@
     window.scrollTo(0, 0);
   }
 
+  function hideHomeForms() {
+    ['form-log', 'form-part', 'form-receipt'].forEach(function (id) {
+      if ($(id)) $(id).classList.add('hidden');
+    });
+  }
+  function toggleHomeForm(id, focusId) {
+    var wasHidden = $(id).classList.contains('hidden');
+    hideHomeForms();
+    if (wasHidden) {
+      $(id).classList.remove('hidden');
+      if (focusId && $(focusId)) $(focusId).focus();
+    }
+  }
+  function fillReceiptLinks() {
+    var sel = $('receiptLink');
+    if (!sel) return;
+    var cur = sel.value;
+    var open = (data.orders || []).filter(function (o) {
+      return o.kind !== 'Receipt' && (o.status === 'Requested' || o.status === 'Ordered');
+    });
+    sel.innerHTML = '<option value="">No — this is a standalone receipt</option>' +
+      open.map(function (o) {
+        return '<option value="' + esc(o.id) + '">' + esc(o.partName || o.id) +
+          ' — ' + esc(o.equipmentName || 'General Shop') + ' (' + esc(o.status) + ')</option>';
+      }).join('');
+    if (cur) sel.value = cur;
+  }
+
   $('btnLog').addEventListener('click', function () {
-    $('form-part').classList.add('hidden');
-    $('form-log').classList.toggle('hidden');
-    if (!$('form-log').classList.contains('hidden')) $('logEqSearch').focus();
+    toggleHomeForm('form-log', 'logEqSearch');
   });
   $('btnPart').addEventListener('click', function () {
-    $('form-log').classList.add('hidden');
-    $('form-part').classList.toggle('hidden');
-    if (!$('form-part').classList.contains('hidden')) $('partEqSearch').focus();
+    toggleHomeForm('form-part', 'partEqSearch');
   });
-  $('logCancel').addEventListener('click', function () { $('form-log').classList.add('hidden'); });
-  $('partCancel').addEventListener('click', function () { $('form-part').classList.add('hidden'); });
+  $('btnReceipt').addEventListener('click', function () {
+    fillReceiptLinks();
+    toggleHomeForm('form-receipt', 'receiptPhoto');
+  });
+  $('logCancel').addEventListener('click', function () { hideHomeForms(); });
+  $('partCancel').addEventListener('click', function () { hideHomeForms(); });
+  $('receiptCancel').addEventListener('click', function () { hideHomeForms(); });
 
   document.querySelectorAll('nav.tabs button').forEach(function (b) {
     b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
@@ -464,15 +540,30 @@
     });
   });
 
-  $('partPhoto').addEventListener('change', function () {
-    partPhoto = null;
-    var f = $('partPhoto').files && $('partPhoto').files[0];
-    if (!f) { $('partThumb').classList.add('hidden'); return; }
+  $('receiptPhoto').addEventListener('change', function () {
+    receiptPhoto = null;
+    var f = $('receiptPhoto').files && $('receiptPhoto').files[0];
+    if (!f) { $('receiptThumb').classList.add('hidden'); return; }
     resizeImage(f, function (photo) {
-      partPhoto = photo;
-      $('partThumb').src = 'data:' + photo.mimeType + ';base64,' + photo.data;
-      $('partThumb').classList.remove('hidden');
+      receiptPhoto = photo;
+      $('receiptThumb').src = 'data:' + photo.mimeType + ';base64,' + photo.data;
+      $('receiptThumb').classList.remove('hidden');
     });
+  });
+
+  $('receiptLink').addEventListener('change', function () {
+    var id = $('receiptLink').value;
+    if (!id) return;
+    var o = (data.orders || []).filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    receiptEq = o.equipmentId === 'GENERAL' || !o.equipmentId
+      ? { id: 'GENERAL', name: o.equipmentName || 'General Shop' }
+      : ((data.equipment || []).filter(function (e) { return e.id === o.equipmentId; })[0]
+        || { id: o.equipmentId, name: o.equipmentName || o.equipmentId });
+    $('receiptEqSearch').value = receiptEq.name;
+    $('receiptEqPicked').textContent = 'Selected: ' + receiptEq.name;
+    if (o.partName && !$('receiptFor').value) $('receiptFor').value = o.partName;
+    if (o.vendor && !$('receiptVendor').value) $('receiptVendor').value = o.vendor;
   });
 
   function resizeImage(file, cb) {
@@ -502,13 +593,14 @@
     show('err-part', false);
     var name = $('partName').value.trim();
     var notes = $('partNotes').value.trim();
-    if (!name && !notes && !partPhoto) { show('err-part', true); return; }
+    if (!name) { show('err-part', true); return; }
     if (saving) return;
     saving = true;
     $('partSave').disabled = true; $('partSave').textContent = 'Saving…';
     var who = $('partWho').value.trim();
     rememberName(who);
     var payload = {
+      kind: 'Part',
       equipmentId: partEq ? partEq.id : 'GENERAL',
       equipmentName: partEq ? partEq.name : 'General Shop',
       partName: name,
@@ -516,26 +608,59 @@
       requestedBy: who,
       status: 'Requested'
     };
-    if (partPhoto) payload.photo = partPhoto;
-    run('submitPartOrReceipt', [payload], function (res) {
+    run('requestPart', [payload], function (res) {
       saving = false;
-      $('partSave').disabled = false; $('partSave').textContent = 'Save';
+      $('partSave').disabled = false; $('partSave').textContent = 'Send part request';
       if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
       $('partName').value = ''; $('partNotes').value = '';
-      $('partPhoto').value = ''; partPhoto = null; $('partThumb').classList.add('hidden');
-      $('form-part').classList.add('hidden');
-      banner('Part request saved.', true);
+      hideHomeForms();
+      banner('Part request sent to Peter and Gabby.', true);
+    });
+  });
+
+  $('receiptSave').addEventListener('click', function () {
+    show('err-receipt', false);
+    if (!receiptPhoto) { show('err-receipt', true); return; }
+    if (saving) return;
+    saving = true;
+    $('receiptSave').disabled = true; $('receiptSave').textContent = 'Saving…';
+    var who = $('receiptWho').value.trim();
+    rememberName(who);
+    var payload = {
+      kind: 'Receipt',
+      equipmentId: receiptEq ? receiptEq.id : 'GENERAL',
+      equipmentName: receiptEq ? receiptEq.name : 'General Shop',
+      partName: $('receiptFor').value.trim(),
+      notes: $('receiptNotes').value.trim(),
+      requestedBy: who,
+      vendor: $('receiptVendor').value.trim(),
+      status: 'Received',
+      photo: receiptPhoto
+    };
+    if ($('receiptLink').value) payload.orderId = $('receiptLink').value;
+    run('snapReceipt', [payload], function (res) {
+      saving = false;
+      $('receiptSave').disabled = false; $('receiptSave').textContent = 'Save receipt';
+      if (!res || !res.ok) { banner((res && res.error) || 'Could not save.'); return; }
+      $('receiptFor').value = ''; $('receiptNotes').value = ''; $('receiptVendor').value = '';
+      $('receiptPhoto').value = ''; receiptPhoto = null; $('receiptThumb').classList.add('hidden');
+      $('receiptLink').value = '';
+      hideHomeForms();
+      banner('Receipt saved. Nicki, Peter, and Gabby will get an email with the photo.', true);
     });
   });
 
   bindPicker('logEqSearch', 'logEqList', 'logEqPicked', false, function (eq) { logEq = eq; }, function () { return logEq; });
   bindPicker('partEqSearch', 'partEqList', 'partEqPicked', true, function (eq) { partEq = eq; }, function () { return partEq; });
+  bindPicker('receiptEqSearch', 'receiptEqList', 'receiptEqPicked', true, function (eq) { receiptEq = eq; }, function () { return receiptEq; });
 
   $('eqFilter').addEventListener('input', renderEquip);
   $('eqLoc').addEventListener('change', renderEquip);
   $('eqShowArchived').addEventListener('change', renderEquip);
   $('logFilter').addEventListener('input', renderLogs);
   $('logStatusFilter').addEventListener('change', renderLogs);
+  $('orderFilter').addEventListener('input', renderOrders);
+  $('orderKindFilter').addEventListener('change', renderOrders);
 
   $('btnAddEq').addEventListener('click', function () {
     $('form-add-eq').classList.toggle('hidden');
@@ -729,17 +854,27 @@
   }
 
   function renderOrders() {
-    var rows = (data.orders || []).slice();
+    var q = (($('orderFilter') && $('orderFilter').value) || '').trim().toLowerCase();
+    var kind = ($('orderKindFilter') && $('orderKindFilter').value) || 'all';
+    var rows = (data.orders || []).filter(function (o) {
+      if (kind === 'parts' && o.kind === 'Receipt') return false;
+      if (kind === 'receipts' && !(o.kind === 'Receipt' || o.receiptUrl)) return false;
+      if (kind === 'open' && o.status !== 'Requested' && o.status !== 'Ordered') return false;
+      if (!q) return true;
+      return [o.partName, o.equipmentName, o.notes, o.vendor, o.poNumber, o.invoiceNumber, o.requestedBy, o.status, o.kind]
+        .join(' ').toLowerCase().indexOf(q) >= 0;
+    });
     var box = $('orderList');
     if (!rows.length) {
-      box.innerHTML = '<p class="hint">No part requests or receipts yet. Use Need Part / Snap Receipt on the Home screen.</p>';
+      box.innerHTML = '<p class="hint">No part requests or receipts match. Use Need Part or Snap Receipt on the Home screen.</p>';
       return;
     }
     box.innerHTML = rows.map(function (o) {
       var pill = orderPill(o.status);
+      var kindPill = o.kind === 'Receipt' ? ' <span class="pill info">Receipt</span>' : '';
       var receipt = o.receiptUrl ? '<div class="s"><a href="' + esc(o.receiptUrl) + '" target="_blank" rel="noopener">View receipt photo</a></div>' : '';
       return '<div class="card" data-oid="' + esc(o.id) + '">' +
-        '<div class="t"><strong>' + esc(o.partName || 'Receipt / note') + '</strong> ' + pill + '</div>' +
+        '<div class="t"><strong>' + esc(o.partName || (o.kind === 'Receipt' ? 'Receipt' : 'Part request')) + '</strong> ' + pill + kindPill + '</div>' +
         '<div class="s">' + esc(o.date) + (o.equipmentName ? ' · ' + esc(o.equipmentName) : '') +
         (o.requestedBy ? ' · ' + esc(o.requestedBy) : '') + '</div>' +
         (o.notes ? '<div class="s" style="margin-top:6px">' + esc(o.notes) + '</div>' : '') +
@@ -817,6 +952,7 @@
   // Start
   $('logWho').value = rememberedName();
   $('partWho').value = rememberedName();
+  $('receiptWho').value = rememberedName();
   loadAppData()
     .then(function (res) {
       $('loading').classList.add('hidden');
